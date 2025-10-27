@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>산업재해 사망사고 모니터링</title>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+    <script crossorigin src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script>
+        const { useState, useEffect, createElement: h } = React;
+
+        // 아이콘 컴포넌트들
+        const AlertCircle = ({ className }) => h('svg', { className, fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
+            h('circle', { cx: '12', cy: '12', r: '10' }),
+            h('line', { x1: '12', y1: '8', x2: '12', y2: '12' }),
+            h('line', { x1: '12', y1: '16', x2: '12.01', y2: '16' })
+        );
+
+        const Calendar = ({ className }) => h('svg', { className, fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
+            h('rect', { x: '3', y: '4', width: '18', height: '18', rx: '2', ry: '2' }),
+            h('line', { x1: '16', y1: '2', x2: '16', y2: '6' }),
+            h('line', { x1: '8', y1: '2', x2: '8', y2: '6' }),
+            h('line', { x1: '3', y1: '10', x2: '21', y2: '10' })
+        );
+
+        const MapPin = ({ className }) => h('svg', { className, fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
+            h('path', { d: 'M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z' }),
+            h('circle', { cx: '12', cy: '10', r: '3' })
+        );
+
+        const Building2 = ({ className }) => h('svg', { className, fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
+            h('path', { d: 'M3 21h18' }),
+            h('path', { d: 'M9 8h1' }),
+            h('path', { d: 'M9 12h1' }),
+            h('path', { d: 'M9 16h1' }),
+            h('path', { d: 'M14 8h1' }),
+            h('path', { d: 'M14 12h1' }),
+            h('path', { d: 'M14 16h1' }),
+            h('path', { d: 'M6 4h12v17H6z' })
+        );
+
+        const Users = ({ className }) => h('svg', { className, fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
+            h('path', { d: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2' }),
+            h('circle', { cx: '9', cy: '7', r: '4' }),
+            h('path', { d: 'M23 21v-2a4 4 0 0 0-3-3.87' }),
+            h('path', { d: 'M16 3.13a4 4 0 0 1 0 7.75' })
+        );
+
+        const TrendingUp = ({ className }) => h('svg', { className, fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
+            h('polyline', { points: '23 6 13.5 15.5 8.5 10.5 1 18' }),
+            h('polyline', { points: '17 6 23 6 23 12' })
+        );
+
+        const RefreshCw = ({ className }) => h('svg', { className, fill: 'none', stroke: 'currentColor', viewBox: '0 0 24 24' },
+            h('polyline', { points: '23 4 23 10 17 10' }),
+            h('polyline', { points: '1 20 1 14 7 14' }),
+            h('path', { d: 'M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15' })
+        );
+
+        function IndustrialAccidentMonitor() {
+            const [accidents, setAccidents] = useState([]);
+            const [stats, setStats] = useState({ today: 0, thisWeek: 0, thisMonth: 0, thisYear: 0 });
+            const [lastUpdate, setLastUpdate] = useState(new Date());
+            const [isLoading, setIsLoading] = useState(false);
+
+            const mockAccidentData = [
+                { id: 1, date: '2025-10-27', time: '14:30', location: '경기도 화성시', company: '○○건설', industry: '건설업', type: '추락', victims: 1, description: '아파트 신축공사 현장에서 작업 중 추락' },
+                { id: 2, date: '2025-10-26', time: '09:15', location: '충청남도 아산시', company: '△△제조', industry: '제조업', type: '끼임', victims: 1, description: '프레스 기계 작업 중 신체 끼임 사고' },
+                { id: 3, date: '2025-10-26', time: '16:45', location: '부산광역시 강서구', company: '□□물류', industry: '운수창고업', type: '교통사고', victims: 1, description: '지게차 작업 중 충돌 사고' },
+                { id: 4, date: '2025-10-25', time: '11:20', location: '전라남도 여수시', company: '◇◇화학', industry: '화학공업', type: '질식', victims: 2, description: '밀폐공간 작업 중 유독가스 노출' },
+                { id: 5, date: '2025-10-24', time: '08:50', location: '경상북도 포항시', company: '☆☆철강', industry: '제조업', type: '화상', victims: 1, description: '용광로 작업 중 고온 물질 접촉' }
+            ];
+
+            const loadAccidents = () => {
+                setIsLoading(true);
+                setTimeout(() => {
+                    setAccidents(mockAccidentData);
+                    const today = new Date().toISOString().split('T')[0];
+                    const todayCount = mockAccidentData.filter(a => a.date === today).reduce((sum, a) => sum + a.victims, 0);
+                    const weekCount = mockAccidentData.reduce((sum, a) => sum + a.victims, 0);
+                    setStats({ today: todayCount, thisWeek: weekCount, thisMonth: weekCount, thisYear: 247 });
+                    setLastUpdate(new Date());
+                    setIsLoading(false);
+                }, 800);
+            };
+
+            useEffect(() => {
+                loadAccidents();
+                const interval = setInterval(loadAccidents, 300000);
+                return () => clearInterval(interval);
+            }, []);
+
+            const getAccidentTypeColor = (type) => {
+                const colors = { '추락': 'bg-red-100 text-red-800', '끼임': 'bg-orange-100 text-orange-800', '교통사고': 'bg-yellow-100 text-yellow-800', '질식': 'bg-purple-100 text-purple-800', '화상': 'bg-pink-100 text-pink-800', '감전': 'bg-blue-100 text-blue-800' };
+                return colors[type] || 'bg-gray-100 text-gray-800';
+            };
+
+            return h('div', { className: 'min-h-screen bg-gradient-to-br from-slate-50 to-slate-100' },
+                h('div', { className: 'bg-red-600 text-white shadow-lg' },
+                    h('div', { className: 'max-w-7xl mx-auto px-4 py-6' },
+                        h('div', { className: 'flex items-center justify-between' },
+                            h('div', { className: 'flex items-center gap-3' },
+                                h(AlertCircle, { className: 'w-8 h-8' }),
+                                h('div', null,
+                                    h('h1', { className: 'text-2xl font-bold' }, '산업재해 사망사고 모니터링'),
+                                    h('p', { className: 'text-red-100 text-sm mt-1' }, '실시간 산업안전 정보 시스템')
+                                )
+                            ),
+                            h('button', { onClick: loadAccidents, disabled: isLoading, className: 'flex items-center gap-2 bg-white text-red-600 px-4 py-2 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50' },
+                                h(RefreshCw, { className: `w-4 h-4 ${isLoading ? 'animate-spin' : ''}` }),
+                                '새로고침'
+                            )
+                        )
+                    )
+                ),
+                h('div', { className: 'max-w-7xl mx-auto px-4 py-8' },
+                    h('div', { className: 'grid grid-cols-1 md:grid-cols-4 gap-4 mb-8' },
+                        h('div', { className: 'bg-white rounded-xl shadow-md p-6 border-l-4 border-red-500' },
+                            h('div', { className: 'flex items-center justify-between' },
+                                h('div', null, h('p', { className: 'text-gray-600 text-sm' }, '오늘'), h('p', { className: 'text-3xl font-bold text-red-600' }, stats.today), h('p', { className: 'text-xs text-gray-500 mt-1' }, '명')),
+                                h(Calendar, { className: 'w-10 h-10 text-red-500 opacity-20' })
+                            )
+                        ),
+                        h('div', { className: 'bg-white rounded-xl shadow-md p-6 border-l-4 border-orange-500' },
+                            h('div', { className: 'flex items-center justify-between' },
+                                h('div', null, h('p', { className: 'text-gray-600 text-sm' }, '이번 주'), h('p', { className: 'text-3xl font-bold text-orange-600' }, stats.thisWeek), h('p', { className: 'text-xs text-gray-500 mt-1' }, '명')),
+                                h(TrendingUp, { className: 'w-10 h-10 text-orange-500 opacity-20' })
+                            )
+                        ),
+                        h('div', { className: 'bg-white rounded-xl shadow-md p-6 border-l-4 border-yellow-500' },
+                            h('div', { className: 'flex items-center justify-between' },
+                                h('div', null, h('p', { className: 'text-gray-600 text-sm' }, '이번 달'), h('p', { className: 'text-3xl font-bold text-yellow-600' }, stats.thisMonth), h('p', { className: 'text-xs text-gray-500 mt-1' }, '명')),
+                                h(Calendar, { className: 'w-10 h-10 text-yellow-500 opacity-20' })
+                            )
+                        ),
+                        h('div', { className: 'bg-white rounded-xl shadow-md p-6 border-l-4 border-blue-500' },
+                            h('div', { className: 'flex items-center justify-between' },
+                                h('div', null, h('p', { className: 'text-gray-600 text-sm' }, '올해 누적'), h('p', { className: 'text-3xl font-bold text-blue-600' }, stats.thisYear), h('p', { className: 'text-xs text-gray-500 mt-1' }, '명')),
+                                h(Users, { className: 'w-10 h-10 text-blue-500 opacity-20' })
+                            )
+                        )
+                    ),
+                    h('div', { className: 'bg-blue-50 border border-blue-200 rounded-lg px-4 py-3 mb-6' },
+                        h('p', { className: 'text-sm text-blue-800' },
+                            h('span', { className: 'font-semibold' }, '마지막 업데이트: '),
+                            lastUpdate.toLocaleString('ko-KR'),
+                            h('span', { className: 'ml-4 text-blue-600' }, '• 5분마다 자동 갱신')
+                        )
+                    ),
+                    h('div', { className: 'bg-white rounded-xl shadow-lg overflow-hidden' },
+                        h('div', { className: 'bg-gray-50 border-b border-gray-200 px-6 py-4' },
+                            h('h2', { className: 'text-xl font-bold text-gray-800' }, '최근 사망사고 현황')
+                        ),
+                        h('div', { className: 'divide-y divide-gray-200' },
+                            accidents.map(accident =>
+                                h('div', { key: accident.id, className: 'p-6 hover:bg-gray-50 transition-colors' },
+                                    h('div', { className: 'flex items-start justify-between mb-3' },
+                                        h('div', { className: 'flex items-center gap-3' },
+                                            h('span', { className: `px-3 py-1 rounded-full text-xs font-semibold ${getAccidentTypeColor(accident.type)}` }, accident.type),
+                                            h('span', { className: 'text-sm text-gray-500' }, `${accident.date} ${accident.time}`)
+                                        ),
+                                        h('span', { className: 'bg-red-100 text-red-800 px-3 py-1 rounded-full text-xs font-semibold' }, `사망 ${accident.victims}명`)
+                                    ),
+                                    h('h3', { className: 'text-lg font-semibold text-gray-900 mb-2' }, accident.description),
+                                    h('div', { className: 'grid grid-cols-1 md:grid-cols-3 gap-3 text-sm' },
+                                        h('div', { className: 'flex items-center gap-2 text-gray-600' },
+                                            h(MapPin, { className: 'w-4 h-4' }),
+                                            h('span', null, accident.location)
+                                        ),
+                                        h('div', { className: 'flex items-center gap-2 text-gray-600' },
+                                            h(Building2, { className: 'w-4 h-4' }),
+                                            h('span', null, `${accident.company} (${accident.industry})`)
+                                        )
+                                    )
+                                )
+                            )
+                        )
+                    ),
+                    h('div', { className: 'mt-8 bg-yellow-50 border border-yellow-200 rounded-lg p-6' },
+                        h('div', { className: 'flex gap-3' },
+                            h(AlertCircle, { className: 'w-5 h-5 text-yellow-600 flex-shrink-0 mt-0.5' }),
+                            h('div', null,
+                                h('h3', { className: 'font-semibold text-yellow-900 mb-2' }, '안전 수칙 준수'),
+                                h('ul', { className: 'text-sm text-yellow-800 space-y-1' },
+                                    h('li', null, '• 작업 전 안전교육 필수 이수'),
+                                    h('li', null, '• 보호장구 착용 의무화'),
+                                    h('li', null, '• 위험작업 시 안전관리자 배치'),
+                                    h('li', null, '• 정기적인 시설 및 장비 점검')
+                                )
+                            )
+                        )
+                    ),
+                    h('div', { className: 'mt-8 text-center text-sm text-gray-500' },
+                        h('p', null, '본 데이터는 시뮬레이션 데이터입니다.'),
+                        h('p', { className: 'mt-1' }, '실제 서비스에서는 고용노동부, 안전보건공단 등의 공식 API를 연동해야 합니다.')
+                    )
+                )
+            );
+        }
+
+        ReactDOM.render(React.createElement(IndustrialAccidentMonitor), document.getElementById('root'));
+    </script>
+</body>
+</html>
